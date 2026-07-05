@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quantum Rail - Free Railway Tracker & AI Assistant</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Leaflet Map CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <!-- Custom Style Sheet -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="logo-area">
+                <i data-lucide="train" class="logo-icon"></i>
+                <div class="logo-text">
+                    <span class="logo-title">QUANTUM</span>
+                    <span class="logo-subtitle">RAILWAY PLATFORM</span>
+                </div>
+            </div>
+            
+            <nav class="nav-menu">
+                <a href="#" class="nav-item active" data-tab="dashboard">
+                    <i data-lucide="layout-dashboard"></i><span>Dashboard</span>
+                </a>
+                <a href="#" class="nav-item" data-tab="pnr">
+                    <i data-lucide="ticket"></i><span>PNR Tracker</span>
+                </a>
+                <a href="#" class="nav-item" data-tab="live">
+                    <i data-lucide="activity"></i><span>Live Status</span>
+                </a>
+                <a href="#" class="nav-item" data-tab="find">
+                    <i data-lucide="search"></i><span>Find Trains</span>
+                </a>
+                <a href="#" class="nav-item" data-tab="board">
+                    <i data-lucide="projector"></i><span>Station Board</span>
+                </a>
+                <a href="#" class="nav-item" data-tab="coach">
+                    <i data-lucide="layout-grid"></i><span>Coach Position</span>
+                </a>
+                <a href="#" class="nav-item" data-tab="map">
+                    <i data-lucide="map"></i><span>Interactive Map</span>
+                </a>
+                <a href="#" class="nav-item" data-tab="ai">
+                    <i data-lucide="bot"></i><span>AI Concierge</span>
+                </a>
+                <a href="#" class="nav-item" data-tab="favorites">
+                    <i data-lucide="star"></i><span>Favorites</span>
+                </a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <button class="settings-btn" id="open-settings-btn">
+                    <i data-lucide="settings"></i>
+                    <span>Settings</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <!-- Top Header Bar -->
+            <header class="topbar">
+                <div class="page-title-area">
+                    <h1 id="active-tab-title">Dashboard</h1>
+                    <span id="active-tab-subtitle">Real-time railway operations hub</span>
+                </div>
+                
+                <div class="topbar-actions">
+                    <!-- Network Status -->
+                    <div class="status-indicator online" id="network-status">
+                        <span class="status-dot"></span>
+                        <span class="status-label" id="status-label">Online</span>
+                    </div>
+
+                    <!-- Push Notification Enable -->
+                    <button class="action-icon-btn" id="notification-toggle-btn" title="Enable Notifications">
+                        <i data-lucide="bell"></i>
+                    </button>
+
+                    <!-- Current Time -->
+                    <div class="clock-widget">
+                        <i data-lucide="clock"></i>
+                        <span id="live-time">10:44 AM</span>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Scrollable Tab Content Container -->
+            <div class="content-pane">
+                
+                <!-- 1. DASHBOARD VIEW -->
+                <div class="tab-content active" id="tab-dashboard">
+                    <div class="welcome-card">
+                        <div class="welcome-text">
+                            <h2>Welcome to Quantum Rail Terminal 🌌</h2>
+                            <p>Query PNR tracking codes, monitor live trains on Leaflet-mapped routes, calculate passenger class tariffs, and consult our smart AI helper chatbot—even works offline!</p>
+                        </div>
+                        <div class="quick-stats">
+                            <div class="stat-box">
+                                <span class="stat-num" id="stat-trains-count">8</span>
+                                <span class="stat-lbl">Active Schedules</span>
+                            </div>
+                            <div class="stat-box">
+                                <span class="stat-num" id="stat-favs-count">0</span>
+                                <span class="stat-lbl">Saved Favorites</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="dashboard-grid">
+                        <!-- Quick Search Panel -->
+                        <div class="glass-card grid-card">
+                            <div class="card-header">
+                                <i data-lucide="search" class="header-icon cyan"></i>
+                                <h3>Quick Search</h3>
+                            </div>
+                            <div class="card-body">
+                                <div class="quick-search-options">
+                                    <button class="quick-btn" onclick="switchTab('find')">Trains Between Stations</button>
+                                    <button class="quick-btn" onclick="switchTab('pnr')">PNR Status Code</button>
+                                    <button class="quick-btn" onclick="switchTab('live')">Live Running Map</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Saved Favorites Panel -->
+                        <div class="glass-card grid-card">
+                            <div class="card-header">
+                                <i data-lucide="star" class="header-icon gold"></i>
+                                <h3>Starred Favorites</h3>
+                            </div>
+                            <div class="card-body" id="dashboard-favorites-list">
+                                <p class="empty-msg">No favorites added yet. Star trains and stations to view them here.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Offline timetable info list -->
+                    <div class="glass-card margin-top-lg">
+                        <div class="card-header">
+                            <i data-lucide="database" class="header-icon purple"></i>
+                            <h3>Offline Timetable Database Directory</h3>
+                        </div>
+                        <div class="card-body">
+                            <div class="timetable-directory-grid" id="dashboard-train-list">
+                                <!-- Loaded via Javascript -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. PNR TRACKER VIEW -->
+                <div class="tab-content" id="tab-pnr">
+                    <div class="glass-card search-card">
+                        <div class="card-body form-inline">
+                            <div class="input-group flex-1">
+                                <label for="pnr-input">Enter 10-Digit PNR Number</label>
+                                <div class="input-with-button">
+                                    <input type="text" id="pnr-input" placeholder="e.g. 1234567890" maxlength="10">
+                                    <button class="glow-btn" id="pnr-search-btn">
+                                        <i data-lucide="search"></i>
+                                        <span>Check PNR</span>
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <!-- Auto Refresh countdown widget -->
+                            <div class="refresh-widget hidden" id="pnr-refresh-container">
+                                <svg class="progress-ring" width="40" height="40">
+                                    <circle class="progress-ring__circle" stroke="#00e5ff" stroke-width="3" fill="transparent" r="16" cx="20" cy="20"/>
+                                </svg>
+                                <span class="refresh-label" id="pnr-refresh-seconds">60s</span>
+                                <span class="refresh-text">Auto-Refresh</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="pnr-result-area" class="hidden">
+                        <!-- Result cards will render here -->
+                    </div>
+                </div>
+
+                <!-- 3. LIVE STATUS VIEW -->
+                <div class="tab-content" id="tab-live">
+                    <div class="glass-card search-card">
+                        <div class="card-body">
+                            <div class="search-flex-row">
+                                <div class="input-group relative flex-1">
+                                    <label for="live-train-input">Enter 5-Digit Train Number or Name</label>
+                                    <div class="input-with-button">
+                                        <input type="text" id="live-train-input" placeholder="e.g. 12001 (Shatabdi), 12951 (Rajdhani)" autocomplete="off">
+                                        <button class="glow-btn" id="live-search-btn">
+                                            <i data-lucide="activity"></i>
+                                            <span>Locate Train</span>
+                                        </button>
+                                    </div>
+                                    <div class="autocomplete-suggestions" id="live-suggestions"></div>
+                                </div>
+                                <div class="refresh-widget hidden" id="live-refresh-container">
+                                    <svg class="progress-ring" width="40" height="40">
+                                        <circle class="progress-ring__circle" stroke="#8a2be2" stroke-width="3" fill="transparent" r="16" cx="20" cy="20"/>
+                                    </svg>
+                                    <span class="refresh-label" id="live-refresh-seconds">60s</span>
+                                    <span class="refresh-text">Auto-Refresh</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="live-result-area" class="hidden">
+                        <!-- Dynamic details containing current location header, delays, and schedule vertical timeline -->
+                    </div>
+                </div>
+
+                <!-- 4. FIND TRAINS VIEW -->
+                <div class="tab-content" id="tab-find">
+                    <div class="glass-card search-card">
+                        <div class="card-body form-grid">
+                            <div class="input-group relative">
+                                <label for="find-from-input">From Station</label>
+                                <input type="text" id="find-from-input" placeholder="Station name or code (e.g. NDLS)" autocomplete="off">
+                                <div class="autocomplete-suggestions" id="find-from-suggestions"></div>
+                            </div>
+                            
+                            <button class="swap-btn" id="swap-stations-btn" title="Swap Stations">
+                                <i data-lucide="arrow-left-right"></i>
+                            </button>
+
+                            <div class="input-group relative">
+                                <label for="find-to-input">To Station</label>
+                                <input type="text" id="find-to-input" placeholder="Station name or code (e.g. BCT)" autocomplete="off">
+                                <div class="autocomplete-suggestions" id="find-to-suggestions"></div>
+                            </div>
+
+                            <div class="input-group">
+                                <label for="find-date-input">Journey Date</label>
+                                <input type="date" id="find-date-input">
+                            </div>
+
+                            <div class="input-group span-all-cols flex-end">
+                                <button class="glow-btn" id="find-trains-btn">
+                                    <i data-lucide="search"></i>
+                                    <span>Find Trains</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="results-container" id="find-results-area">
+                        <!-- Search results rendered dynamically -->
+                    </div>
+                </div>
+
+                <!-- 5. STATION BOARD VIEW -->
+                <div class="tab-content" id="tab-board">
+                    <div class="glass-card search-card">
+                        <div class="card-body">
+                            <div class="input-group relative">
+                                <label for="board-station-input">Enter Station Name or Code</label>
+                                <div class="input-with-button">
+                                    <input type="text" id="board-station-input" placeholder="e.g. HWH (Howrah), NDLS (New Delhi)" autocomplete="off">
+                                    <button class="glow-btn" id="board-search-btn">
+                                        <i data-lucide="projector"></i>
+                                        <span>Show Board</span>
+                                    </button>
+                                </div>
+                                <div class="autocomplete-suggestions" id="board-suggestions"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="board-result-area" class="hidden">
+                        <div class="glass-card">
+                            <div class="card-header border-bottom">
+                                <h3 id="board-station-title">Live Arrivals & Departures</h3>
+                            </div>
+                            <div class="card-body no-padding">
+                                <div class="table-responsive">
+                                    <table class="data-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Train No / Name</th>
+                                                <th>Origin</th>
+                                                <th>Destination</th>
+                                                <th>Arr. Time</th>
+                                                <th>Dep. Time</th>
+                                                <th>Platform</th>
+                                                <th>Status</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="board-table-body">
+                                            <!-- Dynamically generated rows -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 6. COACH POSITION VIEW -->
+                <div class="tab-content" id="tab-coach">
+                    <div class="glass-card search-card">
+                        <div class="card-body">
+                            <div class="input-group relative">
+                                <label for="coach-train-input">Enter 5-Digit Train Number</label>
+                                <div class="input-with-button">
+                                    <input type="text" id="coach-train-input" placeholder="e.g. 12952, 12001" autocomplete="off">
+                                    <button class="glow-btn" id="coach-search-btn">
+                                        <i data-lucide="layout-grid"></i>
+                                        <span>Show Coach Position</span>
+                                    </button>
+                                </div>
+                                <div class="autocomplete-suggestions" id="coach-suggestions"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="coach-result-area" class="hidden">
+                        <!-- Visual coach layout cards will render here -->
+                    </div>
+                </div>
+
+                <!-- 7. MAP VIEW -->
+                <div class="tab-content" id="tab-map">
+                    <div class="map-controls glass-card margin-bottom-md">
+                        <div class="card-body flex-row justify-between align-center">
+                            <div>
+                                <h3 id="map-active-train-title">Active Map Tracing</h3>
+                                <p id="map-active-train-desc" class="muted-text">Select a train from Live Status or Find Trains to plot its geographic path.</p>
+                            </div>
+                            <div id="map-legend" class="flex-row gap-md">
+                                <span class="legend-item"><span class="dot passed"></span> Passed Station</span>
+                                <span class="legend-item"><span class="dot active"></span> Current Location</span>
+                                <span class="legend-item"><span class="dot upcoming"></span> Upcoming Station</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="glass-card map-card">
+                        <div id="map"></div>
+                    </div>
+                </div>
+
+                <!-- 8. AI CONCIERGE VIEW -->
+                <div class="tab-content" id="tab-ai">
+                    <div class="chat-container glass-card">
+                        <div class="chat-header">
+                            <div class="ai-avatar">
+                                <i data-lucide="bot"></i>
+                            </div>
+                            <div class="chat-header-text">
+                                <h3>Quantum Rail Concierge</h3>
+                                <span class="status-subtitle">Powered by Gemini AI (Offline fallback enabled)</span>
+                            </div>
+                        </div>
+
+                        <!-- Chat Messages Window -->
+                        <div class="chat-messages" id="chat-messages-container">
+                            <div class="message ai">
+                                <div class="message-bubble">
+                                    <p>Hello! I am your **Quantum Rail Concierge**. 🌌 I can answer questions about route connections, waiting list confirmation rules, tatkal timings, and search trains from our database.</p>
+                                    <p>Try one of these quick templates or type your question below:</p>
+                                    <div class="template-suggestions">
+                                        <button class="template-chip" onclick="sendAiTemplate('Hello! Tell me about RAC and WL confirmation probability.')">Explain RAC & WL</button>
+                                        <button class="template-chip" onclick="sendAiTemplate('List all trains running from NDLS to BCT')">Trains NDLS to BCT</button>
+                                        <button class="template-chip" onclick="sendAiTemplate('What is the schedule of train 12001?')">Schedule of 12001</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Chat Input Box -->
+                        <div class="chat-input-area">
+                            <button class="voice-btn" id="voice-search-btn" title="Voice Search (Speak Query)">
+                                <i data-lucide="mic" id="voice-mic-icon"></i>
+                            </button>
+                            <input type="text" id="chat-input" placeholder="Type a message, or speak to query trains..." autocomplete="off">
+                            <button class="send-btn" id="chat-send-btn">
+                                <i data-lucide="send"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 9. FAVORITES VIEW -->
+                <div class="tab-content" id="tab-favorites">
+                    <div class="dashboard-grid">
+                        <div class="glass-card grid-card">
+                            <div class="card-header border-bottom">
+                                <i data-lucide="star" class="header-icon gold"></i>
+                                <h3>Favorite Trains</h3>
+                            </div>
+                            <div class="card-body no-padding">
+                                <ul class="favorites-list" id="fav-trains-list">
+                                    <!-- Rendered dynamically -->
+                                </ul>
+                            </div>
+                        </div>
+
+                        <div class="glass-card grid-card">
+                            <div class="card-header border-bottom">
+                                <i data-lucide="map-pin" class="header-icon cyan"></i>
+                                <h3>Favorite Stations</h3>
+                            </div>
+                            <div class="card-body no-padding">
+                                <ul class="favorites-list" id="fav-stations-list">
+                                    <!-- Rendered dynamically -->
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- SETTINGS MODAL -->
+    <div class="modal-overlay" id="settings-modal">
+        <div class="modal-container glass-card">
+            <div class="modal-header border-bottom">
+                <h3>System Configuration Settings</h3>
+                <button class="close-modal-btn" id="close-settings-btn">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+            
+            <div class="modal-body">
+                <div class="settings-form">
+                    <!-- Toggle Simulation Mode -->
+                    <div class="form-group-toggle">
+                        <div class="toggle-text">
+                            <h4>Simulate Offline Mode (Fast & Offline)</h4>
+                            <p class="muted-text">Bypasses Chromium scraping to generate deterministic simulation values instantly. Perfect for offline usage or testing without internet access.</p>
+                        </div>
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="settings-offline-toggle">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+
+                    <hr class="divider">
+
+                    <!-- Gemini API key input -->
+                    <div class="form-group-input">
+                        <label for="settings-gemini-key">Google Gemini API Key (Optional)</label>
+                        <p class="muted-text">Hooks the AI Travel Concierge directly to Gemini for open-ended travel guidance. If blank, uses the local rule-based NLP agent.</p>
+                        <input type="password" id="settings-gemini-key" placeholder="Enter your gemini API key here...">
+                    </div>
+
+                    <hr class="divider">
+
+                    <!-- Test Notifications -->
+                    <div class="form-group-toggle">
+                        <div class="toggle-text">
+                            <h4>Push Notifications Alert</h4>
+                            <p class="muted-text">Click the test button to request permission and verify Web Push alerts function correctly on this browser.</p>
+                        </div>
+                        <button class="glow-btn-secondary" id="test-notifications-btn">Send Test Alert</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="modal-footer border-top flex-row justify-end">
+                <button class="glow-btn" id="save-settings-btn">Save Configurations</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Leaflet JS Map dependency -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <!-- Lucide Icons Library -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Custom Application JS -->
+    <script src="app.js"></script>
+</body>
+</html>
